@@ -108,12 +108,38 @@ function _missionStepBtn(r){
   if(!r.on_way_at){
     var lk=_onWayLock(r);
     if(lk) return '<button class="btn ms-btn ms-lock" disabled title="'+_rdEsc(lk)+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'+_rdEsc(lk)+'</button>';
-    return b('on_way','En chemin');
+    return _appStepBtn();
   }
-  if(!r.pickup_at) return '<button class="btn ms-btn" style="margin-left:8px;background:#fff;color:#B3261E;border:1.5px solid #F5C2BC;" onclick="missionNoShow(\''+id+'\',this)">'+t('app.no_show')+'</button>'+b('pickup','Pick up terminé');
-  return b('done','Mission terminée');
+  if(!r.pickup_at) return '<button class="btn ms-btn" style="margin-left:8px;background:#fff;color:#B3261E;border:1.5px solid #F5C2BC;" onclick="missionNoShow(\''+id+'\',this)">'+t('app.no_show')+'</button>'+_appStepBtn();
+  return _appStepBtn();
 }
+// Les étapes « En chemin », « Pick up terminé » et « Mission terminée » se font dans l'app Bleenr Chauffeur
+// (partage de la position avec le client pendant la course) : sur le site, le bouton renvoie vers l'app.
+var BLEENR_IOS_URL='https://apps.apple.com/app/id6822476051';
+function _appStepBtn(){
+  return '<button class="btn btn-green ms-btn" style="margin-left:8px;" onclick="showAppStepPopup()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;vertical-align:-2px;"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10.5 18.5h3"/></svg>'+t('as.step_btn')+'</button>';
+}
+window.showAppStepPopup=function(){
+  var old=document.getElementById('as-step-pop'); if(old) old.remove();
+  var ov=document.createElement('div'); ov.id='as-step-pop';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(14,20,16,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;';
+  ov.innerHTML='<div style="background:#fff;border-radius:20px;max-width:420px;width:100%;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.25);">'
+    +'<div style="background:#14492E;padding:28px 24px 22px;text-align:center;color:#fff;">'
+      +'<div style="width:60px;height:60px;border-radius:50%;background:#D6F27A;color:#0E1410;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">'
+        +'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10.5 18.5h3"/></svg></div>'
+      +'<div style="font-size:20px;font-weight:700;">'+_rdEsc(t('as.step_title'))+'</div></div>'
+    +'<div style="padding:18px 24px 0;font-size:14px;color:#3F4A44;line-height:1.55;text-align:center;">'+_rdEsc(t('as.step_msg'))+'</div>'
+    +'<div style="padding:18px 24px 6px;display:flex;justify-content:center;">'
+      +'<a class="as-btn" href="'+BLEENR_IOS_URL+'" target="_blank" rel="noopener"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11.5l3 3 3-3M10.5 18.5h3"/></svg><span><small>'+_rdEsc(t('as.telecharger_sur'))+'</small><b>App Store</b></span></a></div>'
+    +'<div style="padding:4px 24px 0;font-size:12.5px;color:#7C8580;text-align:center;">'+_rdEsc(t('as.android_soon'))+'</div>'
+    +'<div style="padding:18px 24px 22px;"><button data-act="close" style="width:100%;padding:12px;background:#fff;color:#1B5E3B;border:1.5px solid #CFE3D6;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;">'+_rdEsc(t('as.close'))+'</button></div>'
+    +'</div>';
+  ov.addEventListener('click',function(e){ if(e.target===ov||e.target.closest('[data-act=close]')) ov.remove(); });
+  document.body.appendChild(ov);
+};
 window.missionStep=async function(rideId, step, btn){
+  // étapes réservées à l'app Bleenr Chauffeur (voir _appStepBtn)
+  if(typeof showAppStepPopup==='function'){ showAppStepPopup(); return; }
   if(!sb||!currentUser) return;
   if(btn){ btn.disabled=true; btn.textContent='…'; }
   var now=new Date().toISOString();

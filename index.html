@@ -932,14 +932,14 @@ function _vw(){ return window._IPAD_MOB?Math.min(window.innerWidth,430):window.i
       </div>
       <div id="driver-latest-requests"><div class="page-loading"><div class="page-spinner"></div></div></div>
 
-      <!-- Bottom cards -->
-      <div class="d-bottom-cards" style="display:grid;grid-template-columns:1fr;gap:14px;margin-top:auto;padding:20px 0 4px;background:var(--bg,#FAF9F7);">
-        <div class="card as-card" id="as-card">
+        <div class="card as-card" id="as-card" style="margin-top:20px;">
           <div class="as-card-t"><b data-i18n="as.card_title">L’app Bleenr Chauffeur est disponible sur iPhone</b><span data-i18n="as.card_sub">Vos missions, les sous-traitances et le suivi GPS en direct, dans votre poche.</span></div>
           <a class="as-btn" href="https://apps.apple.com/app/id6822476051" target="_blank" rel="noopener"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11.5l3 3 3-3M10.5 18.5h3"/></svg><span><small data-i18n="as.telecharger_sur">Télécharger sur l’</small><b>App Store</b></span></a>
           <button class="as-x" onclick="try{localStorage.setItem('as-card-off','1')}catch(e){};document.getElementById('as-card').remove()" aria-label="Fermer">&times;</button>
         </div>
         <script>try{if(localStorage.getItem('as-card-off')){var _a=document.getElementById('as-card');_a&&_a.remove();}}catch(e){}</script>
+      <!-- Bottom cards -->
+      <div class="d-bottom-cards" style="display:grid;grid-template-columns:1fr;gap:14px;margin-top:auto;padding:20px 0 4px;background:var(--bg,#FAF9F7);">
         <div class="card" style="padding:20px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
             <div data-i18n="ap.statistiques_de_mission" style="font-size:14px;font-weight:700;color:var(--ink);">Statistiques de mission</div>
