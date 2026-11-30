@@ -656,3 +656,8 @@ body .card.as-card{background:#D6F27A;color:#0E1410}
 body .card.as-card .as-card-t b{color:#0E1410}
 body .card.as-card .as-card-t span{color:#2E3A32}
 body .card.as-card .as-x{color:#0E1410}
+
+/* Bouton « Continuer dans l'app » : largeur selon le texte (pas la largeur fixe des boutons d'étape) */
+.btn.ms-btn.ms-app,.modal-overlay.rd-panel:not(.rd-form) .modal-ft > .btn.btn-green.ms-btn.ms-app{width:auto!important;min-width:0!important;max-width:none!important;height:44px!important;padding:0 20px!important;font-size:14px!important;display:inline-flex;align-items:center;gap:6px}
+.btn.ms-btn.ms-app svg{margin-right:0!important;flex:none}
+@media(max-width:600px){.modal-overlay.rd-panel:not(.rd-form) .modal-ft > .btn.btn-green.ms-btn.ms-app{flex:1 1 100%!important;width:100%!important;margin-left:0!important}}

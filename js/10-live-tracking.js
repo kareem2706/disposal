@@ -329,9 +329,9 @@ function _renderDriverActiveRides(list, boxId, forClient){
         +(pax?'<div style="font-size:12px;color:var(--ink3);margin-top:3px;">'+t('app.passager_2')+' '+esc(pax[1])+'</div>':'')
       +'</div>'
       +(forClient ? '' : r.pickup_at||r.status==='active'
-        ? '<button class="btn btn-green ms-btn" style="flex-shrink:0;" onclick="event.stopPropagation();showAppStepPopup()">'+t('as.step_btn')+'</button>'
+        ? '<button class="btn btn-green ms-btn ms-app" style="flex-shrink:0;" onclick="event.stopPropagation();showAppStepPopup()">'+t('as.step_btn')+'</button>'
         : '<button class="btn ms-btn" style="flex-shrink:0;background:#fff;color:#B3261E;border:1.5px solid #F5C2BC;" onclick="event.stopPropagation();missionNoShow(\''+id+'\',this)">'+t('app.no_show')+'</button>'
-          +'<button class="btn btn-green ms-btn" style="flex-shrink:0;" onclick="event.stopPropagation();showAppStepPopup()">'+t('as.step_btn')+'</button>')
+          +'<button class="btn btn-green ms-btn ms-app" style="flex-shrink:0;" onclick="event.stopPropagation();showAppStepPopup()">'+t('as.step_btn')+'</button>')
       +(forClient ? '<button class="btn btn-green" style="flex-shrink:0;display:flex;align-items:center;gap:7px;" onclick="event.stopPropagation();openLiveTracking(\''+id+'\')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 22s7-6.6 7-12a7 7 0 00-14 0c0 5.4 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>'+t('app.suivre_en_direct')+'</button>' : '')
     +'</div>';
   }).join('');

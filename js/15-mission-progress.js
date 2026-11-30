@@ -117,7 +117,7 @@ function _missionStepBtn(r){
 // (partage de la position avec le client pendant la course) : sur le site, le bouton renvoie vers l'app.
 var BLEENR_IOS_URL='https://apps.apple.com/app/id6822476051';
 function _appStepBtn(){
-  return '<button class="btn btn-green ms-btn" style="margin-left:8px;" onclick="showAppStepPopup()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;vertical-align:-2px;"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10.5 18.5h3"/></svg>'+t('as.step_btn')+'</button>';
+  return '<button class="btn btn-green ms-btn ms-app" style="margin-left:8px;" onclick="showAppStepPopup()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;vertical-align:-2px;"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10.5 18.5h3"/></svg>'+t('as.step_btn')+'</button>';
 }
 window.showAppStepPopup=function(){
   var old=document.getElementById('as-step-pop'); if(old) old.remove();
