@@ -651,3 +651,8 @@ label.req::after{content:" *";color:#C8102E;font-weight:700;}
 /* le thème fleet (.th-lemon .card) remet un fond blanc : on force le fond vert de l'encadré App Store */
 body .card.as-card{background:#14492E;border:none}
 body .card.as-card .as-card-t b{color:#fff}
+/* Encadré « installer l'app » en lemon */
+body .card.as-card{background:#D6F27A;color:#0E1410}
+body .card.as-card .as-card-t b{color:#0E1410}
+body .card.as-card .as-card-t span{color:#2E3A32}
+body .card.as-card .as-x{color:#0E1410}

@@ -124,8 +124,8 @@ window.showAppStepPopup=function(){
   var ov=document.createElement('div'); ov.id='as-step-pop';
   ov.style.cssText='position:fixed;inset:0;background:rgba(14,20,16,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;';
   ov.innerHTML='<div style="background:#fff;border-radius:20px;max-width:420px;width:100%;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.25);">'
-    +'<div style="background:#14492E;padding:28px 24px 22px;text-align:center;color:#fff;">'
-      +'<div style="width:60px;height:60px;border-radius:50%;background:#D6F27A;color:#0E1410;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">'
+    +'<div style="background:#D6F27A;padding:28px 24px 22px;text-align:center;color:#0E1410;">'
+      +'<div style="width:60px;height:60px;border-radius:50%;background:#0E1410;color:#D6F27A;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">'
         +'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10.5 18.5h3"/></svg></div>'
       +'<div style="font-size:20px;font-weight:700;">'+_rdEsc(t('as.step_title'))+'</div></div>'
     +'<div style="padding:18px 24px 0;font-size:14px;color:#3F4A44;line-height:1.55;text-align:center;">'+_rdEsc(t('as.step_msg'))+'</div>'
