@@ -648,3 +648,6 @@ label.req::after{content:" *";color:#C8102E;font-weight:700;}
 .as-x{position:absolute;top:8px;right:10px;background:none;border:none;color:#DCE8DF;font-size:20px;line-height:1;cursor:pointer;padding:4px}
 @media(max-width:600px){.as-card{flex-direction:column;align-items:flex-start}}
 #screen-landing a.as-btn,#screen-landing a.as-btn:hover,a.as-btn,a.as-btn:hover{color:#fff}
+/* le thème fleet (.th-lemon .card) remet un fond blanc : on force le fond vert de l'encadré App Store */
+body .card.as-card{background:#14492E;border:none}
+body .card.as-card .as-card-t b{color:#fff}
