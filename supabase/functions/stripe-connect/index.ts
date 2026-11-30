@@ -81,7 +81,7 @@ Deno.serve(async (req: Request) => {
             product_description: "Transport de personnes avec chauffeur (courses réservées via Bleenr)",
           },
           metadata: { driver_id: user.id },
-        }, { idempotencyKey: "bleenr_connect_" + user.id });
+        }, { idempotencyKey: "bleenr_connect_" + user.id + "_" + Math.floor(Date.now() / 600000) });   // 10 min : évite les doublons sans rejouer une ancienne erreur
         accountId = acc.id;
         const { error } = await admin.from("fleet_stripe").insert({ driver_id: user.id, account_id: acc.id });
         if (error && !/duplicate/i.test(error.message)) throw new Error("fleet_stripe: " + error.message);
