@@ -636,3 +636,15 @@ label.req::after{content:" *";color:#C8102E;font-weight:700;}
 /* Admin › Courses : bouton « Suivre la course » sur une course en cours */
 .ar-follow{display:inline-flex;align-items:center;margin-left:6px;white-space:nowrap;padding:5px 11px;font-size:11.5px;}
 .ar-card .ar-follow{margin:8px 0 0;}
+
+/* Bouton « Télécharger sur l'App Store » (site + espace fleet) */
+.as-btn{display:inline-flex;align-items:center;gap:10px;background:#0E1410;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:8px 18px 8px 12px;text-decoration:none;line-height:1.1;font-family:inherit;flex:none;transition:transform .15s}
+.as-btn:hover{transform:translateY(-1px);color:#fff}
+.as-btn small{display:block;font-size:11px;font-weight:500;opacity:.85}
+.as-btn b{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.ld-drv-cta{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.as-card{position:relative;display:flex;align-items:center;gap:16px;padding:18px 44px 18px 20px;background:#14492E;color:#F5F1E8;border:none}
+.as-card-t{flex:1;min-width:0}.as-card-t b{display:block;font-size:15px;font-weight:700}.as-card-t span{display:block;font-size:13px;color:#DCE8DF;margin-top:3px;line-height:1.45}
+.as-x{position:absolute;top:8px;right:10px;background:none;border:none;color:#DCE8DF;font-size:20px;line-height:1;cursor:pointer;padding:4px}
+@media(max-width:600px){.as-card{flex-direction:column;align-items:flex-start}}
+#screen-landing a.as-btn,#screen-landing a.as-btn:hover,a.as-btn,a.as-btn:hover{color:#fff}
