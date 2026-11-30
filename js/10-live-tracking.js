@@ -621,7 +621,11 @@ async function loadMissions(){
     missions = getDemoMissions().filter(r => MISSIONS_ALL.includes(r.status));
   }
 
-  const upcoming   = missions.filter(function(r){return r.status==='confirmed'||r.status==='active';}).sort(_byNewest);
+  // À venir : courses en cours d'abord, puis la plus proche en haut et la plus lointaine en bas
+  const _rk = function(r){ return String(r.ride_date||'9999-12-31').slice(0,10)+' '+String(r.ride_time||'99:99').slice(0,5); };
+  const _live = function(r){ return r.status==='active' || !!r.on_way_at ? 1 : 0; };
+  const upcoming   = missions.filter(function(r){return r.status==='confirmed'||r.status==='active';})
+    .sort(function(a,b){ return _live(b)-_live(a) || _rk(a).localeCompare(_rk(b)); });
   const done       = missions.filter(function(r){return r.status==='done';}).sort(_byNewest);
   const cancelled  = missions.filter(function(r){return r.status==='cancelled';}).sort(_byNewest);
   // Titre de l'onglet et pastille du menu : nombre de missions à venir
