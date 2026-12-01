@@ -1,0 +1,5 @@
+-- 01/12/2026 — confirm_ride_payment : vérifications ajoutées au moment du paiement
+--   • l'offre doit être encore « pending » et non obsolète (pas retirée / modifiée pendant le paiement)
+--   • le montant payé chez Stripe doit être égal au prix ACTUEL de l'offre TVAC (− crédit), au centime près
+--   Sinon la course n'est pas confirmée et verify-checkout / stripe-webhook remboursent automatiquement le client.
+-- (définition complète appliquée en production via la migration « confirm_ride_payment_check_offer_amount »)
