@@ -6,3 +6,6 @@
 --   • BLAB-DEMO01 / DEMO02 : date repoussée à J+7 quand elle approche
 --   • BLAB-DEMO03 : partenaire « en chemin », date = aujourd'hui
 -- Supprimer : select cron.unschedule('bleenr_demo_refresh'); drop function public._demo_refresh_rides();
+--   • BLAB-DEMO03 : remise « confirmée / en chemin » avec un départ dans ~2 h (sinon auto_process_rides la termine)
+-- Tâche « bleenr_demo_vehicle » (toutes les 20 s) : public._demo_move_vehicle() fait rouler le véhicule de BLAB-DEMO03
+-- de Botanique à l'Hôtel Amigo (boucle de 15 min). Arrêt : select cron.unschedule('bleenr_demo_vehicle');
