@@ -1,0 +1,8 @@
+-- Courses de démonstration du compte appreview@bleenr.com (examens Apple / Google), appliqué le 01/12/2026.
+-- Fonction public._demo_refresh_rides() (security invoker, réservée au rôle postgres), lancée chaque heure à :05
+-- par la tâche cron « bleenr_demo_refresh » avec session_replication_role = replica (aucun e-mail ni notification) :
+--   • BLAB-DEMO04 : remise à « confirmée » pour dans ~1 h quand elle est terminée, passée ou en chemin depuis plus de 3 h
+--   • BLAB-DEMO01 : sous-traitance rouverte (waiting, sans chauffeur) 2 h après avoir été acceptée
+--   • BLAB-DEMO01 / DEMO02 : date repoussée à J+7 quand elle approche
+--   • BLAB-DEMO03 : partenaire « en chemin », date = aujourd'hui
+-- Supprimer : select cron.unschedule('bleenr_demo_refresh'); drop function public._demo_refresh_rides();
