@@ -259,7 +259,13 @@ window._nrShowRecap=function(d){
     dur:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', fl:'<path d="M2.5 13.5l19-6-6 13-3-5.5z"/>', trn:'<rect x="5" y="3.5" width="14" height="14" rx="3"/><path d="M5 11h14M8.5 21l2-3.5M15.5 21l-2-3.5"/>', ct:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/>' };
   var pill=function(ic,v){ return v?'<span class="nrr-chip">'+SV(IC[ic],14)+'<span>'+v+'</span></span>':''; };
   var sub=[trips.length>1?trips.length+' trajets':'', pn?(d.type==='mixed'?'contact : ':'passager : ')+pn+(pt?' · '+pt:''):(d.type==='mixed'&&trips.some(function(t){ return t.pname; })?'un contact par trajet':'')].filter(Boolean).join(' · ');
-  var h='<div class="nrr-hd"><h3>'+t('nr.verify')+'</h3><p>'+t('nr.verify_sub')+'</p>'+(d.type==='mixed'||sub?'<div class="nrr-meta">'+esc([d.type==='mixed'?ttl:'',sub].filter(Boolean).join(' · '))+'</div>':'')+'</div>';
+  // Passager : icône + nom, puis icône téléphone + numéro (une ligne chacun)
+  var _who=function(ic,v){ return '<div style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;color:var(--ink);">'+SV(IC[ic],16)+'<span>'+esc(v)+'</span></div>'; };
+  var _meta=[trips.length>1?trips.length+' trajets':'', !pn&&d.type==='mixed'&&trips.some(function(t){ return t.pname; })?'un contact par trajet':''].filter(Boolean).join(' · ');
+  var h='<div class="nrr-hd"><h3>'+t('nr.verify')+'</h3>'
+    +(d.type==='mixed'||_meta?'<div class="nrr-meta">'+esc([d.type==='mixed'?ttl:'',_meta].filter(Boolean).join(' · '))+'</div>':'')
+    +(pn?_who('pax',pn):'')+(pt?_who('ct',pt):'')
+    +'</div>';
   trips.forEach(function(t,i){
     var k=t.disp?'disposal':'ab', lbl=t.disp?'Mise à disposition':'Transfert simple';
     h+='<div class="nrr-card">'
