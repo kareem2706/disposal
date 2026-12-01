@@ -1,10 +1,8 @@
 // ── Mission progress (fleet): En chemin → Pick up terminé → Mission terminée ──
 function _hhmm(ts){ if(!ts) return ''; var d=new Date(ts); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function _missionProgressHtml(r){
-  var parts=[];
-  if(r.on_way_at) parts.push('En chemin '+_hhmm(r.on_way_at));
-  if(r.pickup_at) parts.push('Pick up '+_hhmm(r.pickup_at));
-  return '<div style="flex:1;min-width:0;font-size:12px;color:var(--ink3);text-align:right;">'+(parts.length?parts.join(' · '):'')+'</div>';
+  // L'étape (En chemin / Client à bord) est affichée dans le statut en haut à droite : ici, simple espace
+  return '<div style="flex:1;min-width:0;"></div>';
 }
 // Driver ride-detail footer: secondary actions grouped in a dropdown
 function _rideActionsMenu(rId, canAssign, canNote){

@@ -971,6 +971,8 @@
   "as.step_msg": "Mission steps (“On my way”, “Picked up”, “Mission completed”) are done in the Bleenr Chauffeur app, which shares your location with the client during the ride.",
   "as.android_soon": "Android: coming soon on Google Play.",
   "as.close": "Close",
+  "st.en_chemin": "On the way",
+  "st.client_a_bord": "Client on board",
   "ld.evenements": "Events",
   "ld.gratuit_et_sans_engagement_vous": "Free, no commitment — you accept the offer that suits you.",
   "ld.heure": "Time",

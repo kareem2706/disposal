@@ -193,7 +193,9 @@ function _openRideDetailImpl(el){
     _sub2=_rdEsc([_dd, mixedSegs.length+' trajet'+(mixedSegs.length>1?'s':''), _per?'un contact par trajet':(_ct?'contact : '+_ct:'')].filter(Boolean).join(' \u00b7 '));
     if(titleEl){ titleEl.innerHTML='<span class="rd-hd2">'+(r.booking_code?'<b class="rd-hd2-code">'+_rdEsc(r.booking_code)+_subIc+'</b>':'')+'<span class="rd-hd2-sub">'+_sub2+'</span></span>'; }
   }
-  var fullTitle = '<span class="rd-hd2">'+(r.booking_code?'<b class="rd-hd2-code">'+_rdEsc(r.booking_code)+_subIc+'</b>':'')+'<span class="rd-hd2-sub">'+_sub2+(r.booking_code?'':_subIc)+'</span></span>';
+  // Pas de sous-titre sous la référence (le trajet est affiché juste en dessous), sauf mission personnelle
+  if(r.booking_code && r.status!=='personal') _sub2='';
+  var fullTitle = '<span class="rd-hd2">'+(r.booking_code?'<b class="rd-hd2-code">'+_rdEsc(r.booking_code)+_subIc+'</b>':'')+(_sub2||!r.booking_code?'<span class="rd-hd2-sub">'+_sub2+(r.booking_code?'':_subIc)+'</span>':'')+'</span>';
   if(titleEl && !(isMixed&&mixedSegs.length)) titleEl.innerHTML = fullTitle;
 
   // Header row: big title + status pill
@@ -204,7 +206,7 @@ function _openRideDetailImpl(el){
   var metaLine=metaParts.length?'<div style="display:flex;align-items:center;gap:6px;margin-bottom:14px;font-size:12px;color:var(--ink3);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>'+metaParts.join(' &middot; ')+'</div>':'';
   var _stEl=document.getElementById('detail-status'); if(_stEl) _stEl.innerHTML=(r.no_show_at?_noShowPill(true)+' ':'')+(_chgPending(r)
       ?'<span style="display:inline-flex;align-items:center;gap:6px;background:#FFF1DC;color:#9A5B00;border:1px solid #F2D9AE;border-radius:999px;padding:6px 12px 6px 10px;font-size:12.5px;font-weight:700;white-space:nowrap;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'+_chgStatusLbl(r)+'</span>'
-      :_statusBadge(r.status,r._offerCount||0));
+      :_rideStatusBadge(r));
   var body=(isMixed&&mixedSegs.length)?'':_rideMetaChips(r);
 
   

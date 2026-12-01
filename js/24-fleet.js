@@ -1010,6 +1010,13 @@ function _statusBadge(status, offerCount){
   if(!m) return getStatusPill(status, offerCount);
   return '<span style="display:inline-flex;align-items:center;gap:6px;background:'+m.bg+';color:'+m.fg+';border:1px solid '+m.bd+';border-radius:999px;padding:6px 12px 6px 10px;font-size:12.5px;font-weight:700;letter-spacing:.01em;white-space:nowrap;">'+m.ic+m.tx+'</span>';
 }
+// Statut d'une course avec son étape : « En chemin » puis « Client à bord » à la place de « Confirmée / En cours »
+function _rideStatusBadge(r){
+  var live=(r.status==='confirmed'||r.status==='active') && r.on_way_at && !r.completed_at;
+  if(!live) return _statusBadge(r.status,r._offerCount||0);
+  var tx=r.pickup_at?t('st.client_a_bord'):t('st.en_chemin');
+  return '<span style="display:inline-flex;align-items:center;gap:6px;background:#27AE60;color:#FFFFFF;border:1px solid #27AE60;border-radius:999px;padding:6px 12px 6px 10px;font-size:12.5px;font-weight:700;letter-spacing:.01em;white-space:nowrap;"><span class="live-dot" style="background:#fff;"></span>'+tx+'</span>';
+}
 function _noShowPill(big){
   return '<span title="'+t('app2.le_client_ne_sest_pas')+'" style="display:inline-flex;align-items:center;background:#FDE7E4;color:#B3261E;border:1px solid #F5C2BC;border-radius:999px;padding:'+(big?'6px 11px':'2px 8px')+';font-size:'+(big?'12.5px':'10.5px')+';font-weight:700;white-space:nowrap;">'+t('app.no_show')+'</span>';
 }

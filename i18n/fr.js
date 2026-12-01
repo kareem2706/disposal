@@ -971,6 +971,8 @@
   "as.step_msg": "Les étapes de la mission (« En chemin », « Pick up terminé », « Mission terminée ») se font dans l’app Bleenr Chauffeur : votre position y est partagée avec le client pendant la course.",
   "as.android_soon": "Android : bientôt disponible sur Google Play.",
   "as.close": "Fermer",
+  "st.en_chemin": "En chemin",
+  "st.client_a_bord": "Client à bord",
   "ld.evenements": "Événements",
   "ld.gratuit_et_sans_engagement_vous": "Gratuit et sans engagement — vous acceptez l'offre qui vous convient.",
   "ld.heure": "Heure",
