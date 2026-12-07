@@ -26,11 +26,15 @@ def pill(txt, bg, fg):
 IOS_URL = 'https://apps.apple.com/app/id6822476051'
 ANDROID_URL = 'https://play.google.com/store/apps/details?id=com.bleenr.chauffeur'
 
-def store_btn(url, small, big):
+def store_btn(url, icon, small, big):
+    a = '<a href="' + url + '" style="color:#FFFFFF;text-decoration:none;">'
     return ('          <td class="app-c" width="50%" align="center" valign="top" style="width:50%;vertical-align:top;padding:0 5px;">\n'
-            '            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:200px;"><tr>\n'
-            '              <td align="center" bgcolor="#111312" style="border-radius:12px;background:#111312;">\n'
-            '                <a href="' + url + '" style="display:block;padding:10px 8px;font-family:' + FONT + ';color:#FFFFFF;text-decoration:none;border-radius:12px;"><span style="display:block;font-size:11px;line-height:14px;">' + small + '</span><span style="display:block;font-size:17px;line-height:21px;font-weight:700;">' + big + '</span></a>\n'
+            '            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#111312" style="max-width:200px;background:#111312;background-color:#111312;border-radius:12px;"><tr>\n'
+            '              <td align="center" bgcolor="#111312" style="padding:10px 6px;background:#111312;background-color:#111312;border-radius:12px;">\n'
+            '                <table role="presentation" align="center" cellpadding="0" cellspacing="0"><tr>\n'
+            '                  <td valign="middle" style="vertical-align:middle;padding-right:8px;">' + a + '<img src="https://www.bleenr.com/assets/email/' + icon + '" width="24" height="24" alt="" style="display:block;border:0;width:24px;height:24px;"></a></td>\n'
+            '                  <td valign="middle" style="vertical-align:middle;text-align:left;font-family:' + FONT + ';">' + a + '<span class="st-s" style="display:block;white-space:nowrap;font-size:11px;line-height:14px;color:#FFFFFF;">' + small + '</span><span class="st-b" style="display:block;white-space:nowrap;font-size:17px;line-height:21px;font-weight:700;color:#FFFFFF;">' + big + '</span></a></td>\n'
+            '                </tr></table>\n'
             '              </td></tr></table>\n'
             '          </td>\n')
 
@@ -124,8 +128,9 @@ for lang, t in T.items():
     s = re.sub(r'(<span style="display:inline-block;background:#111312;color:#FFFFFF;font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px;">).*?(</span>)', lambda m: m.group(1) + t['app_p'] + m.group(2), s, count=1)
     i = s.index('app-step3'); j = s.index('        </tr></table>\n', i) + len('        </tr></table>\n')
     s = s[:j] + ('        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;width:100%;margin-top:20px;"><tr>\n'
-                 + store_btn(IOS_URL, t['as1'], 'App Store') + store_btn(ANDROID_URL, t['gp1'], 'Google Play')
+                 + store_btn(IOS_URL, 'store-apple.png', t['as1'], 'App Store') + store_btn(ANDROID_URL, 'store-play.png', t['gp1'], 'Google Play')
                  + '        </tr></table>\n') + s[j:]
+    s = s.replace('    .app-cap{', '    .st-s{font-size:9.5px!important;line-height:12px!important}\n    .st-b{font-size:15px!important;line-height:19px!important}\n    .app-cap{', 1)
     # Bouton n° 2 avant la signature
     s = s.replace('    <!-- Signature de marque -->', '    <!-- Bouton (bas) -->\n' + cta(url, t['cta2'], '36px 34px 0') + '\n    <!-- Signature de marque -->', 1)
     s = s.replace('https://www.bleenr.com/email/prelancement-en"', 'https://www.bleenr.com/email/prelancement-v2-en"')   # lien « Read in English »
