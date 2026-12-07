@@ -23,7 +23,7 @@ def feat(icon, title, text, pill=''):
 def pill(txt, bg, fg):
     return '\n                <div style="margin-top:10px;"><span style="display:inline-block;background:' + bg + ';color:' + fg + ';font-size:12.5px;font-weight:700;padding:7px 12px;border-radius:999px;">' + txt + '</span></div>'
 
-IOS_URL = 'https://apps.apple.com/app/id6822476051'
+IOS_URL = 'https://apps.apple.com/be/app/bleenr-driver/id6822476051'
 ANDROID_URL = 'https://play.google.com/store/apps/details?id=com.bleenr.chauffeur'
 
 # Badges hébergés sur GitHub (dépôt public, figés sur un commit) : ils s'affichent sans attendre le déploiement de bleenr.com.
