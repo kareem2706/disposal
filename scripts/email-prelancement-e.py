@@ -23,6 +23,16 @@ def feat(icon, title, text, pill=''):
 def pill(txt, bg, fg):
     return '\n                <div style="margin-top:10px;"><span style="display:inline-block;background:' + bg + ';color:' + fg + ';font-size:12.5px;font-weight:700;padding:7px 12px;border-radius:999px;">' + txt + '</span></div>'
 
+IOS_URL = 'https://apps.apple.com/be/app/bleenr-driver/id6822476051'
+ANDROID_URL = 'https://play.google.com/store/apps/details?id=com.bleenr.chauffeur'
+
+# Badges servis par bleenr.com, comme les autres images du mail.
+BADGE_BASE = 'https://www.bleenr.com/assets/email/'
+
+def store_btn(url, img, w, alt, align):
+    return ('          <td class="bdg" align="' + align + '" valign="middle" style="padding:0 5px;">'
+            '<a href="' + url + '" style="display:inline-block;text-decoration:none;"><img src="' + BADGE_BASE + img + '" width="' + str(w) + '" height="44" alt="' + alt + '" style="display:block;border:0;width:' + str(w) + 'px;height:44px;"></a></td>\n')
+
 def cta(url, label, pad):
     return ('    <tr><td class="px" align="center" style="padding:' + pad + ';">\n'
             '      <table role="presentation" cellpadding="0" cellspacing="0"><tr>\n'
@@ -43,7 +53,7 @@ T = {
    f1=('Recevez des demandes de courses', 'Des clients particuliers et professionnels publient leurs trajets : vous faites votre offre, au prix que vous fixez.', '15&nbsp;% uniquement sur vos courses'),
    f2=('Sous-traitez entre chauffeurs', 'Confiez une course à un collègue quand vous êtes complet, ou prenez celles des autres.', 'Sans commission'),
    f3=('Soyez payé en toute sécurité', 'Paiement par Stripe Connect, versé sur votre compte entre 24&nbsp;h et 7&nbsp;jours après la course. Factures générées pour vous.', 'Stripe Connect'),
-   app_t='Tout depuis votre téléphone.', app_i='L’application chauffeur arrive bientôt :',
+   app_t='Tout depuis votre téléphone.', app_i='L’application chauffeur est disponible&nbsp;:', app_p='Disponible sur iOS et Android', as_w=151, as_alt='Télécharger dans l’App Store', gp_alt='Disponible sur Google Play',
    c1=('Offres et sous-traitances', ' en quelques secondes.'),
    c2=('Suivi en temps réel', ' : en chemin, passager à bord, mission terminée.'),
    c3=('Navigation', ' avec Waze, Google Maps ou Plans, et votre agenda au même endroit.'),
@@ -59,7 +69,7 @@ T = {
    f1=('Receive ride requests', 'Private and business clients post their trips: you make your offer, at the price you set.', '15&nbsp;% only on rides you win'),
    f2=('Subcontract between drivers', 'Hand a ride to a colleague when you are fully booked, or take on theirs.', 'No commission'),
    f3=('Get paid securely', 'Payment through Stripe Connect, paid out to your account 24&nbsp;h to 7&nbsp;days after the ride. Invoices generated for you.', 'Stripe Connect'),
-   app_t='Everything from your phone.', app_i='The driver app is coming soon:',
+   app_t='Everything from your phone.', app_i='The driver app is available now:', app_p='Available on iOS and Android', as_w=146, as_alt='Download on the App Store', gp_alt='Get it on Google Play',
    c1=('Offers and subcontracts', ' in a few seconds.'),
    c2=('Real-time tracking', ': on the way, passenger on board, mission completed.'),
    c3=('Navigation', ' with Waze, Google Maps or Apple Maps, and your schedule in one place.'),
@@ -109,6 +119,13 @@ for lang, t in T.items():
     s = re.sub(r'(<div style="font-size:15px;line-height:23px;color:#3F4743;margin-bottom:16px;">).*?(</div>)', lambda m: m.group(1) + t['app_i'] + m.group(2), s, count=1)
     i = s.index('<tr><td width="34" valign="top"'); j = s.index('        </table>\n        <div style="font-size:16px;font-weight:800;color:#111312;margin:14px 0 14px;">', i)
     s = s[:i] + check(*t['c1']) + '          ' + check(*t['c2']) + '          ' + check(*t['c3']) + s[j:]
+    # Pastille « Disponible » + boutons App Store / Google Play sous les 3 captures
+    s = re.sub(r'(<span style="display:inline-block;background:#111312;color:#FFFFFF;font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px;">).*?(</span>)', lambda m: m.group(1) + t['app_p'] + m.group(2), s, count=1)
+    i = s.index('app-step3'); j = s.index('        </tr></table>\n', i) + len('        </tr></table>\n')
+    s = s[:j] + ('        <table class="bdg-t" role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:20px auto 0;"><tr>\n'
+                 + store_btn(IOS_URL, 'badge-appstore-' + lang + '.png', t['as_w'], t['as_alt'], 'right') + store_btn(ANDROID_URL, 'badge-googleplay-' + lang + '.png', 163, t['gp_alt'], 'left')
+                 + '        </tr></table>\n') + s[j:]
+    s = s.replace('    .app-cap{', '    .bdg-t{width:100%!important}\n    .bdg{display:block!important;text-align:center!important;padding:0 0 10px!important}\n    .bdg a{display:inline-block!important}\n    .app-cap{', 1)
     # Bouton n° 2 avant la signature
     s = s.replace('    <!-- Signature de marque -->', '    <!-- Bouton (bas) -->\n' + cta(url, t['cta2'], '36px 34px 0') + '\n    <!-- Signature de marque -->', 1)
     s = s.replace('https://www.bleenr.com/email/prelancement-en"', 'https://www.bleenr.com/email/prelancement-v2-en"')   # lien « Read in English »
