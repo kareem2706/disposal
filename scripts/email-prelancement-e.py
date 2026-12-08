@@ -26,8 +26,8 @@ def pill(txt, bg, fg):
 IOS_URL = 'https://apps.apple.com/be/app/bleenr-driver/id6822476051'
 ANDROID_URL = 'https://play.google.com/store/apps/details?id=com.bleenr.chauffeur'
 
-# Badges hébergés sur GitHub (dépôt public, figés sur un commit) : ils s'affichent sans attendre le déploiement de bleenr.com.
-BADGE_BASE = 'https://raw.githubusercontent.com/kareem2706/disposal/af6eae871babcb5cb16f52559722b807e3f0ed11/assets/email/'
+# Badges servis par bleenr.com, comme les autres images du mail.
+BADGE_BASE = 'https://www.bleenr.com/assets/email/'
 
 def store_btn(url, img, w, alt, align):
     return ('          <td class="bdg" align="' + align + '" valign="middle" style="padding:0 5px;">'
