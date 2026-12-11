@@ -85,6 +85,8 @@ language sql stable security definer set search_path = public as $$
     from profiles p
    where public.is_validated_fleet()
      and p.role = 'driver' and p.fleet_verified = 'validated' and p.id <> auth.uid()
+     -- Flottes internes Bleenr (compte principal, compte démo des stores) : jamais proposées
+     and lower(coalesce(p.email, '')) not in ('bleenr01@gmail.com', 'appreview@bleenr.com')
    order by 2;
 $$;
 revoke all on function public.api_fleet_directory() from public, anon;
