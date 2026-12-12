@@ -2008,8 +2008,9 @@ function _vw(){ return window._IPAD_MOB?Math.min(window.innerWidth,430):window.i
         <div id="sub-ws-box"></div>
         <input id="sub-ws-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" style="display:none" onchange="_wsPick(this)">
       </div>
-      <!-- Diffusion : tous les chauffeurs ou une sélection (subcontract_targets.sql) -->
-      <div class="input-group" style="margin-top:14px;"><label data-i18n="sub.send_to">Envoyer à</label>
+      <!-- Diffusion : tous les chauffeurs ou une sélection (subcontract_targets.sql)
+           Choix des chauffeurs désactivé pour l'instant : envoi à tout le monde. Pour réactiver, retirer display:none ci-dessous. -->
+      <div class="input-group" style="margin-top:14px;display:none;"><label data-i18n="sub.send_to">Envoyer à</label>
         <div class="trip-types aud">
           <div class="trip-type active" data-aud="all" onclick="selSubAud(this)" data-i18n="sub.aud_all">Tous les chauffeurs</div>
           <div class="trip-type" data-aud="some" onclick="selSubAud(this)" data-i18n="sub.aud_some">Une sélection de chauffeurs</div>
