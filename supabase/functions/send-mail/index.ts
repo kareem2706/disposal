@@ -275,7 +275,7 @@ function build({ type, data = {} }: Payload) {
         intro: `${hi(d.driverName)}un chauffeur partenaire propose la course ${b(d.code)} en sous-traitance, à un prix fixé.`,
         card: trip(d, { title: "La course" }),
         cta: { label: "Voir la sous-traitance", url },
-        note: "La course est attribuée au premier chauffeur qui l'accepte. Aucune commission Bleenr.",
+        note: "Si vous l'acceptez, le donneur d'ordre choisit ensuite à qui l'attribuer. Aucune commission Bleenr.",
       });
       return mail(`Nouvelle course disponible — ${d.code ?? ""}`, {
         title: "Nouvelle course disponible.",
@@ -462,7 +462,7 @@ Deno.serve(async (req: Request) => {
       if (!HOOK_SECRET || hookHdr !== HOOK_SECRET) return json({ ok: false, error: "Non autorisé" }, 403);
       if (!["ride_completed", "driver_on_way", "ride_no_show", "offer_received", "offer_updated", "driver_note", "assignment_changed",
             "mission_changed", "supplement_requested", "driver_withdrew", "mission_accepted", "supplement_paid", "ride_refunded",
-            "offer_outdated", "ride_updated"].includes(type)
+            "offer_outdated", "ride_updated", "ride_confirmed_driver"].includes(type)
           || !Array.isArray(payload?.to_user_ids)) {
         return json({ ok: false, error: "Non autorisé" }, 403);
       }
@@ -472,7 +472,7 @@ Deno.serve(async (req: Request) => {
         const to = await emailOfUser(id);
         if (!to) continue;
         const { data: p } = await admin.from("profiles").select("first_name").eq("id", id).maybeSingle();
-        try { await sendOne(to, type, { ...data, clientName: escHtml(p?.first_name ?? "") }); sent++; }
+        try { await sendOne(to, type, { ...data, clientName: escHtml(p?.first_name ?? ""), driverName: escHtml(p?.first_name ?? "") }); sent++; }
         catch (e) { console.warn("send-mail system", e); }
       }
       console.log("send-mail", type, "(système) sent", sent);
