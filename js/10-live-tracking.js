@@ -550,6 +550,11 @@ async function loadMarketplace(){
     const ms = await sb.from('rides').select('*').eq('client_id', currentUser.id).eq('is_subcontract', true).order('ride_date',{ascending:false});
     if(ms && ms.data) await _mergeRidePrivate(ms.data);
     mySubRides = ms.data || [];
+    var openIds = mySubRides.filter(function(r){ return r.status==='offers'; }).map(function(r){ return r.id; });
+    if(openIds.length){
+      var ac = await sb.from('offers').select('ride_id').in('ride_id', openIds).eq('status','pending');
+      mySubRides.forEach(function(r){ r._offerCount = (ac.data||[]).filter(function(o){ return o.ride_id===r.id; }).length; });
+    }
   }
 
   document.getElementById('mk-client').innerHTML = clientRides.filter(_driverCanHandleRide).length

@@ -6,7 +6,7 @@
 //     date, heure, adresses, gamme, passagers, passager / téléphone, note pour le chauffeur (notification seule, sans pastille)
 //   • « Demande annulée »   → chauffeurs ayant fait une offre + chauffeur attribué, quand la course passe à « cancelled »
 //   • « Offre acceptée »    → le chauffeur dont l'offre est retenue (course confirmée ou en attente de paiement)
-//   • Sous-traitance suivie → le donneur d'ordre : véhicule / chauffeur / note du sous-traitant, « En chemin », terminée
+//   • Sous-traitance → le donneur d'ordre : acceptation reçue ou annulée (subcontract_choice.sql), véhicule / chauffeur / note du sous-traitant, « En chemin », terminée
 // Les chauffeurs dont l'offre a été refusée (autre chauffeur retenu) ne reçoivent plus rien sur cette demande.
 // Pastille de l'icône : à chaque nouvelle demande, ou demande qui quitte la marketplace (annulée / attribuée),
 // chaque téléphone reçoit le nombre de demandes ouvertes sans offre de sa part (mise à jour silencieuse si besoin).
@@ -65,7 +65,9 @@ const EN: Record<string, string> = {
   "En chemin": "On the way", "Le chauffeur est en route vers la prise en charge.": "The driver is heading to the pick-up.",
   "Client à bord": "Client on board", "Le passager est à bord, la mise à disposition a commencé.": "The passenger is on board, the hourly hire has started.",
   "En route vers la destination": "Heading to the destination", "Le passager est à bord, direction ": "The passenger is on board, heading to ", "la destination": "the destination",
-  "Sous-traitance acceptée": "Subcontract accepted", " a accepté votre course.": " accepted your ride.", "Un chauffeur partenaire": "A partner driver",
+  "Sous-traitance acceptée": "Subcontract accepted", " accepte votre course. Choisissez à qui l'attribuer.": " accepts your ride. Choose who to assign it to.",
+  "Acceptation annulée": "Acceptance cancelled", " n'est plus disponible pour votre course.": " is no longer available for your ride.",
+  "Course attribuée 🎉": "Ride assigned 🎉", "Un chauffeur partenaire": "A partner driver",
   "Course terminée": "Ride completed", "Le sous-traitant a terminé la course.": "The subcontractor has completed the ride.",
   // lignes envoyées par subcontract_push.sql
   "Le véhicule a été retiré": "The vehicle was removed", "Véhicule assigné : ": "Vehicle assigned: ", "Changement de véhicule : ": "Vehicle changed: ",
@@ -133,7 +135,9 @@ const CLASS_VEHICLES: Record<string, string[]> = {
 // Places d'un véhicule (défaut selon la gamme, identique à _veh_seats de ride_rules.sql)
 const seatsOf = (v: { seats?: number | null; c: string }) => v.seats ?? (v.c === "van" ? 7 : v.c === "bus" ? 50 : 3);
 let fleetVeh: Map<string, { c: string; seats?: number | null }[]> | null = null;
+let validated = new Set<string>();   // sous-traitances : fleets validées uniquement (subcontract_choice.sql)
 async function loadFleetVehicles() {
+  validated = new Set((await rest("profiles?role=eq.driver&fleet_verified=eq.validated&select=id")).map((p: any) => p.id));
   const rows: any[] = await rest(`fleet_vehicles?select=fleet_id,vehicle_class,seats,active,status`);
   fleetVeh = new Map();
   for (const v of rows) {
@@ -150,17 +154,17 @@ function canServe(fleetId: string, cls?: string | null, pax?: number | null) {
 
 // Pastille de l'icône : nombre de demandes ouvertes sans offre du chauffeur, de sa gamme (même calcul que l'app)
 async function badgeCounts(userIds: string[]): Promise<Record<string, number>> {
-  const open: any[] = await rest(`rides?status=in.(waiting,offers)&select=id,client_id,vehicle_type,passengers`);
+  const open: any[] = await rest(`rides?status=in.(waiting,offers)&select=id,client_id,vehicle_type,passengers,is_subcontract`);
   const out: Record<string, number> = {};
   if (!userIds.length) return out;
   const ids = open.map((r) => r.id);
   const offers: any[] = ids.length ? await rest(`offers?ride_id=in.(${ids.join(",")})&select=ride_id,driver_id`) : [];
   const offered = new Set(offers.map((o) => o.driver_id + ":" + o.ride_id));
-  // sous-traitances ciblées : comptées seulement pour les chauffeurs choisis
+  // BLAB-DEMO01 (ride_targets) : comptée seulement pour le compte de démo
   const tg: any[] = ids.length ? await rest(`ride_targets?ride_id=in.(${ids.join(",")})&select=ride_id,driver_id`).catch(() => []) : [];
   const targeted = new Set(tg.map((x) => x.ride_id)), chosen = new Set(tg.map((x) => x.driver_id + ":" + x.ride_id));
   for (const u of userIds) out[u] = open.filter((r) => r.client_id !== u && !offered.has(u + ":" + r.id) && canServe(u, r.vehicle_type, r.passengers)
-    && (!targeted.has(r.id) || chosen.has(u + ":" + r.id))).length;
+    && (!r.is_subcontract || validated.has(u)) && (!targeted.has(r.id) || chosen.has(u + ":" + r.id))).length;
   return out;
 }
 
@@ -202,13 +206,7 @@ async function pushPoster(rec: Ride, title: string, lead: string | ((l: Lang) =>
 }
 async function subRideEvents(rec: Ride, old: Ride | null) {
   if (!old || !rec?.is_subcontract || !rec.client_id || !rec.driver_id || rec.driver_id === rec.client_id) return 0;
-  // Acceptation par un autre chauffeur / fleet : le donneur d'ordre est prévenu
-  if (rec.driver_id !== old.driver_id) {
-    if (old.driver_id || !["confirmed", "active"].includes(rec.status)) return 0;
-    const pr: any[] = await rest(`profiles?id=eq.${rec.driver_id}&select=company_name,first_name,last_name`).catch(() => []);
-    const who = (pr[0]?.company_name || [pr[0]?.first_name, pr[0]?.last_name].filter(Boolean).join(" ") || "").trim();
-    return await pushPoster(rec, "Sous-traitance acceptée", (l) => (who || T(l, "Un chauffeur partenaire")) + T(l, " a accepté votre course."));
-  }
+  if (rec.driver_id !== old.driver_id) return 0;   // attribution faite par le donneur d'ordre lui-même
   let n = 0;
   const nn = tag(rec.notes, "offer_note"), on = tag(old.notes, "offer_note");
   if (nn !== on) n += await pushPoster(rec, "Sous-traitance mise à jour", (l) => nn ? T(l, on ? "Note modifiée : " : "Note ajoutée : ") + nn.slice(0, 160) : T(l, "La note a été supprimée"));
@@ -245,6 +243,13 @@ Deno.serve(async (req) => {
       const sent = lines.length ? await pushPoster(p.record, "Sous-traitance mise à jour", (l) => lines.map((x) => trLine(l, x)).join("\n")) : 0;
       return new Response(JSON.stringify({ kind: "sub_update", sent }), { status: 200 });
     }
+    // Acceptation d'une sous-traitance, ou acceptation annulée (subcontract_choice.sql)
+    if (p.type === "SUB_ACCEPT" || p.type === "SUB_WITHDRAW") {
+      const yes = p.type === "SUB_ACCEPT";
+      const sent = await pushPoster(p.record, yes ? "Sous-traitance acceptée" : "Acceptation annulée", (l) => (p.who || T(l, "Un chauffeur partenaire"))
+        + T(l, yes ? " accepte votre course. Choisissez à qui l'attribuer." : " n'est plus disponible pour votre course."));
+      return new Response(JSON.stringify({ kind: "sub_update", sent }), { status: 200 });
+    }
     const rec: Ride = p.record, old: Ride | null = p.old_record ?? null;
     if (p.type === "UPDATE") await subRideEvents(rec, old).catch(() => 0);
     const kind = decide(p.type, rec, old);
@@ -259,8 +264,8 @@ Deno.serve(async (req) => {
     if (kind === "new_request") {
       // Uniquement les fleets qui ont un véhicule de la gamme demandée
       users = [...(fleetVeh?.keys() || [])].filter((f) => canServe(f, rec.vehicle_type, rec.passengers));
-      // Sous-traitance réservée à une sélection de chauffeurs (subcontract_targets.sql)
       if (rec.is_subcontract) {
+        users = users.filter((u) => validated.has(u));
         const tg: any[] = await rest(`ride_targets?ride_id=eq.${rec.id}&select=driver_id`).catch(() => []);
         if (tg.length) { const ok = new Set(tg.map((x) => x.driver_id)); users = users.filter((u) => ok.has(u)); }
       }
@@ -282,7 +287,7 @@ Deno.serve(async (req) => {
     const text = (l: Lang) => {
       const title = kind === "new_request" ? T(l, rec.is_subcontract ? "Nouvelle sous-traitance" : "Nouvelle demande")
         : kind === "request_updated" ? (mission ? `${T(l, "Mission modifiée")}${rec.booking_code ? " · " + rec.booking_code : ""}` : T(l, "Demande modifiée"))
-        : kind === "offer_accepted" ? T(l, "Offre acceptée 🎉") : T(l, "Demande annulée");
+        : kind === "offer_accepted" ? T(l, rec.is_subcontract ? "Course attribuée 🎉" : "Offre acceptée 🎉") : T(l, "Demande annulée");
       const veh = VEH[rec.vehicle_type] ? T(l, VEH[rec.vehicle_type]) : rec.vehicle_type;
       const extra = [veh, rec.passengers ? rec.passengers + " pax" : "", lug].filter(Boolean).join(" · ");
       const lead = kind === "offer_accepted" ? `${rec.booking_code || T(l, "Course")}${T(l, " est confirmée pour vous.")}`

@@ -383,7 +383,7 @@ function renderMkItem(r,isSub,isMine){
     var _h=_renderClientRide(r), _px='', _mo=_myOffers&&_myOffers[r.id];
     var _eur=function(v){ return parseFloat(v).toFixed(2).replace('.',',')+' \u20ac'; };
     // Prix uniquement dans la fiche de la course ; ici seulement l'alerte d'offre à mettre à jour
-    if(_mo && _mo.outdated) _px='<span style="color:var(--amber);">\u26a0 '+t('sub.offre_maj')+'</span>';
+    if(_mo && _mo.outdated && !r.is_subcontract) _px='<span style="color:var(--amber);">\u26a0 '+t('sub.offre_maj')+'</span>';
     if(_px) _h=_h.replace('</div><svg class="chr-chev"','<span class="chr-price">'+_px+'</span></div><svg class="chr-chev"');
     return _h;
   }
@@ -393,7 +393,9 @@ function renderMkItem(r,isSub,isMine){
 
   // Button / status
   var offerBtn='';
-  if(isSub && !isMine){
+  if(isSub && !isMine && _myOffers && _myOffers[r.id] && !_myOffers[r.id].outdated){
+    offerBtn='';   // déjà acceptée : en attente du donneur d'ordre (annulation dans la fiche)
+  } else if(isSub && !isMine){
     var subPrice = r.final_price ? parseFloat(r.final_price).toFixed(0)+'€' : '';
     offerBtn='<button class="btn btn-green" style="min-width:160px;justify-content:center;" onclick="event.stopPropagation();acceptSubcontract(this.dataset.rid)" data-rid="'+r.id+'">Accepter'+(subPrice?' '+subPrice:'')+'</button>';
   } else if(isMine && r.driver_id && (r.status==='confirmed'||r.status==='active') && (r.on_way_at||r.pickup_at||r.status==='active')){
@@ -421,7 +423,8 @@ function renderMkItem(r,isSub,isMine){
 
   // 3. Offer text under date if offer submitted
   var myOff2 = _myOffers && _myOffers[r.id];
-  var offerLine = myOff2 && myOff2.outdated
+  var offerLine = r.is_subcontract ? ''
+    : myOff2 && myOff2.outdated
     ? '<div style="font-size:11.5px;color:var(--red);font-weight:600;margin-top:3px;">'+t('app.demande_modifiee_votre_offre_est')+'</div>'
     : myOff2
     ? '<div style="font-size:11.5px;color:#E8820C;font-weight:500;margin-top:3px;">'+t('app2.vous_avez_soumis_une_offre')+' '+parseFloat(myOff2.price).toFixed(0)+t('app2.pour_cette_course')+'</div>'
@@ -431,7 +434,7 @@ function renderMkItem(r,isSub,isMine){
   var dayNum=rDate2?rDate2.getDate().toString().padStart(2,'0'):'--';
   var monStr=rDate2?rDate2.toLocaleDateString('fr-FR',{month:'short'}).toUpperCase().replace('.',''):'';
   var offerCnt2=r._offerCount||0;
-  var statusPill=(r.no_show_at?_noShowPill()+' ':'')+(_chgPending(r)?_chgConfirmedPill(r):getStatusPill(r.status,offerCnt2)+_chgPill(r));
+  var statusPill=(r.no_show_at?_noShowPill()+' ':'')+(_chgPending(r)?_chgConfirmedPill(r):_ridePill(r, offerCnt2)+_chgPill(r));
   var tLabel=r.status==='personal'?'Personnel':r.trip_type==='disposal'?'Disp.':r.trip_type==='mixed'?'Mixte':'A→B';
   var tColor=r.status==='personal'?'#6750A4':r.trip_type==='disposal'?'var(--amber)':r.trip_type==='mixed'?'var(--blue)':'var(--green)';
   var tBg=r.status==='personal'?'#E8DEF8':r.trip_type==='disposal'?'var(--amber-bg)':r.trip_type==='mixed'?'var(--blue-bg)':'var(--green-bg)';

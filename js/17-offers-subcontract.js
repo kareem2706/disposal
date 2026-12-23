@@ -421,8 +421,7 @@ window.acceptSubcontract = async function(rideId){
     var res = await sb.rpc('accept_subcontract',{p_ride:rideId});
     if(res.error) throw res.error;
     if(!res.data) throw new Error('Cette course n\u2019est plus disponible');
-    _notifyRideConfirmed(rideId, currentUser.id);
-    showToast(t('app.course_acceptee'));
+    showToast(t('sub.accept_sent'));   // le donneur d'ordre est prévenu par la base (subcontract_choice.sql)
     if(typeof loadDriverDashboard==='function') await loadDriverDashboard();
     if(typeof loadMarketplace==='function') await loadMarketplace();
   } catch(e){
@@ -431,6 +430,57 @@ window.acceptSubcontract = async function(rideId){
   }
 };
 
+
+// Le sous-traitant annule son acceptation tant que la course n'est pas attribuée
+window._subCancelAccept = async function(rideId){
+  var of=_myOffers&&_myOffers[rideId]; if(!sb||!of) return;
+  var ok=await _uiConfirm({ title:t('sub.cancel_accept_q'), sub:t('sub.cancel_accept_sub'), ride:window._lastDetailRide&&window._lastDetailRide.id===rideId?window._lastDetailRide:null,
+    confirm:t('sub.cancel_accept'), cancel:t('sub.keep'), danger:true });
+  if(!ok) return;
+  var r=await sb.rpc('driver_withdraw_offer',{ p_offer: of.id });
+  if(r.error){ showToast(t('app.erreur_2')+r.error.message); return; }
+  closeModal('m-ride-detail');
+  showToast(r.data===false ? t('app.cette_offre_ne_peut_plus') : t('sub.cancelled_ok'));
+  if(typeof loadDriverDashboard==='function') await loadDriverDashboard();
+  if(typeof loadMarketplace==='function') await loadMarketplace();
+};
+
+// Donneur d'ordre : acceptations reçues (société, ville, note) avec un bouton « Attribuer » par chauffeur
+window._subAcceptances = async function(r, gen){
+  var body=document.getElementById('detail-body'); if(!body||!sb) return;
+  var box=document.createElement('div'); box.className='sub-acc'; body.insertAdjacentElement('afterbegin', box);
+  try{
+    var q=await sb.from('offers').select('id,driver_id,price,outdated_at,created_at').eq('ride_id',r.id).eq('status','pending').order('created_at',{ascending:true});
+    if(q.error) throw q.error;
+    var list=q.data||[], names={};
+    if(list.length){
+      var f=await sb.rpc('offer_fleets',{ p_ids:list.map(function(o){ return o.driver_id; }) });
+      if(f.error) throw f.error;
+      (f.data||[]).forEach(function(p){ names[p.id]=p; });
+    }
+    if(window._detailGen!==gen) return;
+    r._offerCount=list.length;
+    var st=document.getElementById('detail-status'); if(st) st.innerHTML=_rideStatusBadge(r);
+    box.innerHTML='<div class="rd-cap">'+t('sub.acc_title')+'</div>'+(list.length ? list.map(function(o){
+      var p=names[o.driver_id]||{}, old=!!o.outdated_at||parseFloat(o.price)!==parseFloat(r.final_price);
+      var info=[p.city, p.rating_count?'★ '+parseFloat(p.rating).toFixed(1):''].filter(Boolean).join(' · ');
+      return '<div class="sub-acc-row"><div class="nm"><b>'+_rdEsc(p.company_name||'—')+'</b>'+(old?'<span>'+t('sub.acc_outdated')+'</span>':info?'<span>'+_rdEsc(info)+'</span>':'')+'</div>'
+        +(old?'':'<button type="button" class="btn btn-green btn-sm" data-o="'+o.id+'" data-n="'+_rdEsc(p.company_name||'—')+'" onclick="_subAssign(this)">'+t('sub.assign')+'</button>')+'</div>';
+    }).join('') : '<div class="sub-acc-empty">'+t('sub.acc_none')+'</div>');
+  }catch(e){ console.warn('_subAcceptances', e); box.innerHTML='<div class="sub-acc-empty">'+t('app.erreur_2')+_rdEsc(e.message||e)+'</div>'; }
+};
+window._subAssign = async function(btn){
+  var name=btn.dataset.n;
+  var ok=await _uiConfirm({ title:t('sub.assign_q',{ name:name }), sub:t('sub.assign_sub'), ride:window._lastDetailRide||null, confirm:t('sub.assign'), icon:'<path d="M5 12.5l4.5 4.5L19 7.5"/>' });
+  if(!ok) return;
+  btn.disabled=true;
+  var r=await sb.rpc('api_subcontract_assign',{ p_offer:btn.dataset.o });
+  if(r.error){ btn.disabled=false; showToast(t('app.erreur_2')+r.error.message); return; }
+  closeModal('m-ride-detail');
+  showToast(t('sub.assigned_ok',{ name:name }));
+  if(typeof loadDriverDashboard==='function') await loadDriverDashboard();
+  if(typeof loadMarketplace==='function') await loadMarketplace();
+};
 
 window.updateSubPriceDisplay = function(val){
   var el = document.getElementById('sub-price-display');
@@ -532,7 +582,7 @@ window._subSegDup=function(n){
 
 window.submitSubcontract = async function(){
   var g = function(id){ var e=document.getElementById(id); return e?e.value.trim():''; };
-  var activeType = document.querySelector('#m-subcontract .trip-types:not(.aud) .trip-type.active');
+  var activeType = document.querySelector('#m-subcontract .trip-types .trip-type.active');
   var tripType = activeType ? activeType.dataset.val : 'ab';
   var err = document.getElementById('sub-err');
   var btn = document.querySelector('#m-subcontract .btn-green');
@@ -608,9 +658,6 @@ window.submitSubcontract = async function(){
   if(window._vehPaxSync) _vehPaxSync();
 
   var priceVal = parseFloat(g('sub-price')) || null;
-  // Diffusion : une sélection de chauffeurs (au moins un) ou tout le monde
-  var _aud = _subAudMode(), _targets = _aud==='some' ? Object.keys(_subAud.sel) : null;
-  if(_targets && !_targets.length){ if(err){ err.textContent=t('sub.aud_none'); err.classList.add('show'); } return; }
   // Final client details (shown only to the driver who accepts)
   var _clean=function(v){ return String(v||'').replace(/\|/g,'/').trim(); };
   var _cn=_clean(g('sub-cli-name')), _ct=_clean(g('sub-cli-tel')), _ce=_clean(g('sub-cli-email')), _cr=_clean(g('sub-cli-ref'));
@@ -654,9 +701,7 @@ window.submitSubcontract = async function(){
 
   try {
     // Création par le serveur (vérifie que la fleet est validée ; référence calculée par le serveur)
-    var result = _targets
-      ? await sb.rpc('api_subcontract_create', { p: rideData, p_targets: _targets })   // réservée aux chauffeurs choisis
-      : await sb.rpc('api_ride_create', { p: rideData });
+    var result = await sb.rpc('api_ride_create', { p: rideData });
     if(result.error) throw result.error;
     if(result.data && result.data.id){
       rideData.booking_code = result.data.booking_code;
@@ -1375,58 +1420,4 @@ function getDemoOffers(){
     {id:'o2', driver_id:'d2', price:78, message:null, status:'pending', profiles:{first_name:'Luc',last_name:'Moreau',rating:4.7,rating_count:89}},
     {id:'o3', driver_id:'d3', price:92, message:'Audi A8, ponctuel garanti', status:'pending', profiles:{first_name:'Alex',last_name:'Nguyen',rating:4.8,rating_count:203}},
   ];
-}
-
-
-
-// ── Sous-traitance : diffusion à tous les chauffeurs ou à une sélection (subcontract_targets.sql) ──
-var _subAud = { list: null, sel: {} };
-function _subEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-function _subAudMode(){ var a = document.querySelector('#m-subcontract .trip-types.aud .trip-type.active'); return a ? a.dataset.aud : 'all'; }
-window._subAudReset = function(){
-  _subAud.sel = {};
-  var all = document.querySelector('#m-subcontract .trip-types.aud [data-aud="all"]'); if(all) selSubAud(all);
-  var q = document.getElementById('sub-aud-q'); if(q) q.value = '';
-};
-window.selSubAud = async function(el){
-  el.closest('.trip-types').querySelectorAll('.trip-type').forEach(function(b){ b.classList.toggle('active', b===el); });
-  var box = document.getElementById('sub-aud-box'), some = el.dataset.aud === 'some';
-  box.style.display = some ? '' : 'none';
-  if(some && !_subAud.list){
-    document.getElementById('sub-aud-items').innerHTML = '<div class="sub-aud-empty">'+t('sub.aud_loading')+'</div>';
-    try{
-      if(localStorage.getItem(DEMO_MODE_KEY)==='1' || !sb){
-        _subAud.list = [{id:'d1',name:'Brussels Elite Cars',city:'Bruxelles'},{id:'d2',name:'Antwerp Limousines',city:'Anvers'},{id:'d3',name:'Liège VTC Services',city:'Liège'},{id:'d4',name:'Gent Chauffeurs',city:'Gand'}];
-      } else {
-        var r = await sb.rpc('api_fleet_directory');
-        if(r.error) throw r.error;
-        _subAud.list = r.data || [];
-      }
-    }catch(e){ console.warn('api_fleet_directory', e); _subAud.list = null; document.getElementById('sub-aud-items').innerHTML = '<div class="sub-aud-empty">'+t('sub.aud_error')+'</div>'; return; }
-  }
-  if(some) _subAudRender();
-};
-window._subAudRender = function(){
-  var box = document.getElementById('sub-aud-items'); if(!box || !_subAud.list) return;
-  var q = (document.getElementById('sub-aud-q').value || '').trim().toLowerCase();
-  var rows = _subAud.list.filter(function(f){ return !q || (f.name+' '+(f.city||'')).toLowerCase().indexOf(q) > -1; });
-  box.innerHTML = rows.length ? rows.map(function(f){
-    return '<label class="sub-aud-row"><input type="checkbox" value="'+_subEsc(f.id)+'"'+(_subAud.sel[f.id]?' checked':'')+' onchange="_subAudPick(this)">'
-      + '<span class="nm">'+_subEsc(f.name)+'</span>'+(f.city?'<span class="ct">'+_subEsc(f.city)+'</span>':'')+'</label>';
-  }).join('') : '<div class="sub-aud-empty">'+t(_subAud.list.length ? 'sub.aud_nomatch' : 'sub.aud_nobody')+'</div>';
-  _subAudCount();
-};
-window._subAudPick = function(cb){ if(cb.checked) _subAud.sel[cb.value] = 1; else delete _subAud.sel[cb.value]; _subAudCount(); };
-window._subAudToggleAll = function(){
-  var boxes = document.querySelectorAll('#sub-aud-items input[type=checkbox]');
-  var allOn = boxes.length && [].every.call(boxes, function(b){ return b.checked; });
-  boxes.forEach(function(b){ b.checked = !allOn; if(b.checked) _subAud.sel[b.value] = 1; else delete _subAud.sel[b.value]; });
-  _subAudCount();
-};
-function _subAudCount(){
-  var n = Object.keys(_subAud.sel).length;
-  var c = document.getElementById('sub-aud-count'); if(c) c.textContent = t('sub.aud_count', { n: n });
-  var boxes = document.querySelectorAll('#sub-aud-items input[type=checkbox]');
-  var allOn = boxes.length && [].every.call(boxes, function(b){ return b.checked; });
-  var tg = document.getElementById('sub-aud-toggle'); if(tg){ tg.textContent = t(allOn ? 'sub.aud_none_btn' : 'sub.aud_all_btn'); tg.style.display = boxes.length ? '' : 'none'; }
 }
