@@ -120,6 +120,14 @@ function trip(d: Record<string, string>, o: { price?: boolean; title?: string } 
     ],
   });
 }
+// Sous-traitance acceptée : le donneur d'ordre doit encore choisir à qui l'attribuer (subcontract_choice.sql)
+const subAccepted = (d: Record<string, string>, url: string) => mail(`Sous-traitance acceptée — ${d.code ?? ""}`, {
+  title: "Un chauffeur accepte votre sous-traitance.",
+  preheader: "Choisissez à qui attribuer la course.",
+  intro: `${hi(d.clientName)}${d.company ? b(d.company) : "un chauffeur partenaire"} accepte votre sous-traitance ${b(d.code)}. La course n'est pas encore attribuée : choisissez le chauffeur dans « Mes sous-traitances ».`,
+  card: trip(d, { title: "La course" }),
+  cta: { label: "Choisir le chauffeur", url },
+});
 const mail = (subject: string, o: MailOpts) => ({ subject, html: mailLayout({ preheader: o.preheader ?? "", ...o }) });
 
 // ── Templates ────────────────────────────────────────────────────
@@ -146,7 +154,7 @@ function build({ type, data = {} }: Payload) {
         intro: `${hi(d.clientName)}votre sous-traitance ${b(d.code)} est en ligne. Les chauffeurs partenaires peuvent l'accepter au prix que vous avez proposé.`,
         card: trip(d, { title: "La course" }),
         cta: { label: "Voir ma sous-traitance", url },
-        note: "Nous vous préviendrons dès qu'un chauffeur l'aura acceptée.",
+        note: "Nous vous préviendrons à chaque acceptation. Vous choisirez ensuite à qui attribuer la course.",
       });
       return mail(`Demande publiée — ${d.code ?? ""}`, {
         title: "Votre demande est publiée.",
@@ -158,6 +166,7 @@ function build({ type, data = {} }: Payload) {
       });
 
     case "offer_received":
+      if (isSub(d)) return subAccepted(d, url);
       return mail(`Nouvelle offre reçue — ${d.code ?? ""}`, {
         title: "Vous avez reçu une offre.",
         preheader: "Un chauffeur a répondu à votre demande.",
@@ -180,14 +189,7 @@ function build({ type, data = {} }: Payload) {
     }
 
     case "ride_confirmed_client":
-      if (isSub(d)) return mail(`Sous-traitance acceptée — ${d.code ?? ""}`, {
-        title: "Votre sous-traitance a été acceptée.",
-        preheader: "Un chauffeur partenaire a repris votre course.",
-        intro: `${hi(d.clientName)}un chauffeur partenaire a accepté votre sous-traitance ${b(d.code)}. La course lui est attribuée.`,
-        card: trip(d, { title: "La course" }),
-        after: callout("Règlement", "Aucun paiement ne passe par Bleenr pour une sous-traitance : le prix proposé se règle directement entre vous." + (d.driverPhone ? `<br><br>Vous pouvez joindre le chauffeur au ${b(d.driverPhone)}.` : ""), "info"),
-        cta: { label: "Voir la course", url },
-      });
+      if (isSub(d)) return subAccepted(d, url);   // anciennes versions de l'app
       return mail(`Course confirmée — ${d.code ?? ""}`, {
         title: "Votre course est confirmée.",
         preheader: "Paiement reçu, votre chauffeur est réservé.",
@@ -199,9 +201,9 @@ function build({ type, data = {} }: Payload) {
       });
 
     case "ride_confirmed_driver":
-      if (isSub(d)) return mail(`Sous-traitance acceptée — ${d.code ?? ""}`, {
+      if (isSub(d)) return mail(`Course attribuée — ${d.code ?? ""}`, {
         title: "La mission vous est attribuée.",
-        intro: `${hi(d.driverName)}vous avez accepté la sous-traitance ${b(d.code)}${subPrice(d) ? ` au prix proposé de ${b(subPrice(d))}` : ""}. La mission vous est attribuée.`,
+        intro: `${hi(d.driverName)}la sous-traitance ${b(d.code)} que vous avez acceptée vous est attribuée${subPrice(d) ? `, au prix proposé de ${b(subPrice(d))}` : ""}.`,
         card: trip(d, { title: "Votre mission" }),
         after: callout("Règlement", "Aucun paiement ne passe par Bleenr pour une sous-traitance : le prix se règle directement avec le chauffeur qui vous l'a confiée.", "info"),
         cta: { label: "Voir ma mission", url },

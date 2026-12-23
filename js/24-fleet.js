@@ -995,7 +995,7 @@ function populateOfferVehicles(requestedClass, pax){
 function parseMixedNotes(notes){ return BleenrCore.parseMixedNotes(notes); }
 
 // Prominent status badge for the ride detail title bar
-function _statusBadge(status, offerCount){
+function _statusBadge(status, offerCount, label){
   var I=function(d){ return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>'; };
   var m={
     waiting:{bg:'#FFF1CC',fg:'#7A4F00',bd:'#F0D27A',ic:I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),tx:t('waiting')},
@@ -1008,10 +1008,23 @@ function _statusBadge(status, offerCount){
     personal:{bg:'#EDE4FA',fg:'#5B3FA0',bd:'#D6C6F3',ic:I('<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0114 0v1"/>'),tx:'Personnelle'}
   }[status];
   if(!m) return getStatusPill(status, offerCount);
-  return '<span style="display:inline-flex;align-items:center;gap:6px;background:'+m.bg+';color:'+m.fg+';border:1px solid '+m.bd+';border-radius:999px;padding:6px 12px 6px 10px;font-size:12.5px;font-weight:700;letter-spacing:.01em;white-space:nowrap;">'+m.ic+m.tx+'</span>';
+  return '<span style="display:inline-flex;align-items:center;gap:6px;background:'+m.bg+';color:'+m.fg+';border:1px solid '+m.bd+';border-radius:999px;padding:6px 12px 6px 10px;font-size:12.5px;font-weight:700;letter-spacing:.01em;white-space:nowrap;">'+m.ic+(label?_rdEsc(label):m.tx)+'</span>';
 }
 // Statut d'une course avec son étape : « En chemin » puis « Client à bord » à la place de « Confirmée / En cours »
+// Sous-traitance ouverte : { st, tx } — le sous-traitant attend le choix du donneur d'ordre, qui voit le nombre d'acceptations
+function _subOpenState(r){
+  if(!r.is_subcontract || (r.status!=='waiting' && r.status!=='offers')) return null;
+  if(currentUser && r.client_id===currentUser.id) return r._offerCount ? { st:'offers', tx:t('sub.n_acc',{ n:r._offerCount }) } : { st:'waiting', tx:t('waiting') };
+  var mo=_myOffers&&_myOffers[r.id];
+  return { st:'waiting', tx:mo && !mo.outdated ? t('sub.pending') : t('waiting') };
+}
+function _ridePill(r, n){
+  var s=_subOpenState(r);
+  return s ? '<span class="pill '+s.st+'"><span class="pill-dot"></span>'+_rdEsc(s.tx)+'</span>' : getStatusPill(r.status, n);
+}
 function _rideStatusBadge(r){
+  var so=_subOpenState(r);
+  if(so) return _statusBadge(so.st, 0, so.tx);
   var live=(r.status==='confirmed'||r.status==='active') && r.on_way_at && !r.completed_at;
   if(!live) return _statusBadge(r.status,r._offerCount||0);
   var tx=r.pickup_at?t('st.client_a_bord'):t('st.en_chemin');
@@ -1070,7 +1083,7 @@ function _chCard(attrs, date, k, lbl, status, l1, l2, price){
 function _chMoney(v){ return parseFloat(v).toFixed(2).replace('.',',')+' \u20ac'; }
 function _renderClientRide(r){
   var offerCnt=r._offerCount!==undefined?r._offerCount:(r.offers&&r.offers[0]?parseInt(r.offers[0].count)||0:0);
-  var statusPill=(r.no_show_at?_noShowPill()+' ':'')+(_chgPending(r)?_chgConfirmedPill(r):getStatusPill(r.status, offerCnt)+_chgPill(r));
+  var statusPill=(r.no_show_at?_noShowPill()+' ':'')+(_chgPending(r)?_chgConfirmedPill(r):_ridePill(r, offerCnt)+_chgPill(r));
   var k=r.status==='personal'?'personal':(r.trip_type==='disposal'||r.trip_type==='mixed')?r.trip_type:'ab';
   var lbl=t(k==='personal'?'ch.t_personal':k==='disposal'?'ch.t_disp':k==='mixed'?'ch.t_mixed':'ch.t_ab');
   var from=_chShortAddr(cleanAddr(r.from_address)), to=k==='disposal'?'':_chShortAddr(cleanAddr(r.to_address)), l2='';
@@ -1107,7 +1120,7 @@ function _renderClientGroup(g){
 function renderRideItem(r){
   if(document.body.classList.contains('th-client')) return _renderClientRide(r);
   var offerCnt=r._offerCount!==undefined?r._offerCount:(r.offers&&r.offers[0]?parseInt(r.offers[0].count)||0:0);
-  var statusPill=(r.no_show_at?_noShowPill()+' ':'')+(_chgPending(r)?_chgConfirmedPill(r):getStatusPill(r.status, offerCnt)+_chgPill(r));
+  var statusPill=(r.no_show_at?_noShowPill()+' ':'')+(_chgPending(r)?_chgConfirmedPill(r):_ridePill(r, offerCnt)+_chgPill(r));
   var typeLabel=tripTypeLabel(r.trip_type);
   var from=cleanAddr(r.from_address||'\u2014'),to=r.to_address||'\u2014';
   var isDisp=r.trip_type==='disposal',isMixed=r.trip_type==='mixed';

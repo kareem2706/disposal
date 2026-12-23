@@ -315,8 +315,11 @@ function _openRideDetailImpl(el){
   if(bodyEl && isClient && r.status!=='cancelled' && parseFloat(r.refund_due)>0)
     bodyEl.insertAdjacentHTML('afterbegin','<div class="chg-ban b"><b class="chg-t">'+(r.refund_done_at?'Remboursement effectué':'Remboursement en cours')+' : '+_chgEur(parseFloat(r.refund_due))+'</b>'+t('app.votre_chauffeur_a_revu_son')+' <b>'+_chgEur(parseFloat(r.final_price)||0)+' TVAC</b>.</div>');
   // Demande modifiée après l'offre du chauffeur : ce qui a changé
-  if(bodyEl && !isClient && (r.status==='waiting'||r.status==='offers') && window._myOffers && _myOffers[r.id] && _myOffers[r.id].outdated)
+  if(bodyEl && !isClient && (r.status==='waiting'||r.status==='offers') && !r.is_subcontract && window._myOffers && _myOffers[r.id] && _myOffers[r.id].outdated)
     bodyEl.insertAdjacentHTML('afterbegin', _outdBannerHtml(_myOffers[r.id]));
+  // Ma sous-traitance ouverte : chauffeurs qui l'acceptent, à qui l'attribuer
+  if(bodyEl && !isClient && (r.status==='waiting'||r.status==='offers') && r.is_subcontract && currentUser && r.client_id===currentUser.id && localStorage.getItem(DEMO_MODE_KEY)!=='1')
+    _subAcceptances(r, gen);
   // Km inclus : seulement la proposition du chauffeur (offre retenue, ou sa propre offre côté fleet)
   if(isDisp||isMixed){
     (async function(myGen){
@@ -973,6 +976,7 @@ function _openRideDetailImpl(el){
     var isOwnSub=(r.is_subcontract&&currentUser&&r.client_id===currentUser.id);
     var isExtSub=(r.is_subcontract&&currentUser&&r.client_id!==currentUser.id);
     var hasMyOffer=_myOffers&&_myOffers[rId];
+    var _subCancelBtn='<button class="btn btn-danger" onclick="_subCancelAccept(\''+rId+'\')">'+t('sub.cancel_accept')+'</button>';
 
     if(r.status==='personal'){
       // Personal mission: edit / delete from the ⋮ menu
@@ -987,7 +991,7 @@ function _openRideDetailImpl(el){
       } else if(isExtSub){
         var subPriceLbl=r.final_price?parseFloat(r.final_price).toFixed(0)+'\u20ac':'';
         var priceLeft=r.final_price?'<div class="rd-ft-price" style="margin-right:auto;font-size:13px;font-weight:600;color:var(--amber);">'+t('app2.prix_demande')+' '+parseFloat(r.final_price).toFixed(0)+' € HTVA</div>':'<div style="margin-right:auto;"></div>';
-        ft=priceLeft+closeBtn+'<button class="btn btn-green" onclick="closeModal(\'m-ride-detail\');acceptSubcontract(\''+rId+'\')">'+t('app.accepter')+'</button>';
+        ft=priceLeft+closeBtn+((hasMyOffer&&!hasMyOffer.outdated)?_subCancelBtn:'<button class="btn btn-green" onclick="closeModal(\'m-ride-detail\');acceptSubcontract(\''+rId+'\')">'+t('app.accepter')+'</button>');
       } else if(hasMyOffer){
         ft=_offerActionsMenu(rId,safeRd)+'<div style="margin-right:auto;font-size:14px;color:var(--green);font-weight:600;">'+t('app2.vous_avez_soumis_une_offre')+' '+parseFloat(hasMyOffer.price).toFixed(0)+'\u20ac</div>'+closeBtn;
       } else {
@@ -1002,7 +1006,7 @@ function _openRideDetailImpl(el){
       } else if(isExtSub2){
         var subPriceLbl2=r.final_price?parseFloat(r.final_price).toFixed(0)+'\u20ac':'';
         var priceLeft2=r.final_price?'<div class="rd-ft-price" style="margin-right:auto;font-size:13px;font-weight:600;color:var(--amber);">'+t('app2.prix_demande')+' '+parseFloat(r.final_price).toFixed(0)+' € HTVA</div>':'<div style="margin-right:auto;"></div>';
-        ft=priceLeft2+closeBtn+'<button class="btn btn-green" onclick="closeModal(\'m-ride-detail\');acceptSubcontract(\''+rId+'\')">'+t('app.accepter')+'</button>';
+        ft=priceLeft2+closeBtn+((hasMyOffer2&&!hasMyOffer2.outdated)?_subCancelBtn:'<button class="btn btn-green" onclick="closeModal(\'m-ride-detail\');acceptSubcontract(\''+rId+'\')">'+t('app.accepter')+'</button>');
       } else if(isOwnSub2){
         ft='<button class="btn btn-danger btn-sm" onclick="deleteRide(this.dataset.id)" data-id="'+rId+'">'+t('app.annuler')+'</button>'+closeBtn;
       } else {
